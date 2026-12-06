@@ -50,13 +50,14 @@
     <Reference Include="Newtonsoft.Json" HintPath="$(GameManaged)\Newtonsoft.Json.dll" Private="false" />
     <Reference Include="Ionic.Zip" HintPath="$(GameManaged)\Ionic.Zip.dll" Private="false" />
   </ItemGroup>
-  <!-- Install the mod (merged dll, mod_info.yaml, animations) into the
-       game's Dev mods folder. -->
+  <!-- Install the mod (merged dll, mod.yaml, mod_info.yaml, preview,
+       animations) into the game's Dev mods folder, or with
+       -p:ModDir=publish\ZTransport into a folder for the Workshop uploader. -->
   <Target Name="InstallMod" AfterTargets="ILRepacker">
     <ItemGroup>
       <ModAnim Include="anim\**\*" />
     </ItemGroup>
-    <Copy SourceFiles="$(TargetPath);mod_info.yaml" DestinationFolder="$(ModDir)" />
+    <Copy SourceFiles="$(TargetPath);mod.yaml;mod_info.yaml;preview.png" DestinationFolder="$(ModDir)" />
     <Copy SourceFiles="@(ModAnim)" DestinationFolder="$(ModDir)\anim\%(RecursiveDir)" />
   </Target>
 </Project>
