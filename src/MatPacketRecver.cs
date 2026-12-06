@@ -44,6 +44,10 @@ namespace ZTransport {
         private Operational operational;
         [MyCmpReq]
         private ZTransporter ztransporter;
+        [MyCmpGet]
+        private ZChannel zchannel;
+        [MyCmpGet]
+        private Filterable filterable;
 #pragma warning restore 0649
 
         private HandleVector<int>.Handle partitionerEntry;
@@ -192,14 +196,26 @@ namespace ZTransport {
                     }
                 }
             }
+            string channel = zchannel == null ? "" : zchannel.Channel;
             // Only ask for goodies when we are enabled and have room for them
             if (!outstanding && pending_mass <= 0f
-                && ztransporter.is_enabled()) {
+                && ztransporter.is_enabled()
+                && (channel == "" || Z.net.channels_supported)) {
                 // Send a message to the server asking for goodies
 
                 message = Network.make_message("recv_packet", x, y);
                 message.Add("phase", this.conduitType == ConduitType.Liquid ?
                             "Liquid" : "Gas");
+                if (channel != "") {
+                    message.Add("channel", channel);
+                    // Void in the filter means "anything"
+                    Tag wanted = filterable == null ? GameTags.Void
+                        : filterable.SelectedTag;
+                    Element element = wanted.IsValid && wanted != GameTags.Void
+                        ? ElementLoader.GetElement(wanted) : null;
+                    if (element != null)
+                        message.Add("element", (int) element.id);
+                }
                 Z.net.send_message(message);
                 outstanding = true;
             }

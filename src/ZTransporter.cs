@@ -27,6 +27,8 @@ namespace ZTransport {
         private Operational operational;
         [MyCmpGet]
         private BuildingEnabledButton enabled_button;
+        [MyCmpGet]
+        private ZChannel zchannel;
         #pragma warning disable 169
         [MyCmpAdd]
         private LogicOperationalController logiccontroller;
@@ -53,8 +55,11 @@ namespace ZTransport {
                 Z.net.unregister_local_device(x, y, local_id);
                 registered = false;
             }
+            // On a channel there is no partner building to wait for.
+            bool on_channel = zchannel != null && zchannel.Channel != ""
+                && Z.net.channels_supported;
             this.operational.SetFlag(remote_connected,
-                                     is_linked());
+                                     is_linked() || on_channel);
         }
 
         protected override void OnSpawn() {

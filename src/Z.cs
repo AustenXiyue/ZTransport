@@ -19,10 +19,17 @@ namespace STRINGS {
     public static class ZTRANSPORT {
         public static LocString SETTINGS_BUTTON = (LocString)"ZTransport";
         public static LocString SETTINGS_TOOLTIP = (LocString)"Configure ZTransport connection settings for this world.";
+        public static LocString CHANNEL_BUTTON = (LocString)"Channel";
+        public static LocString CHANNEL_TOOLTIP = (LocString)"Use a named channel instead of pairing by coordinates.";
         public static class STATUSITEMS {
             public static class ZCOORDINATES {
                 public static LocString NAME = (LocString)"Coordinates: {X}, {Y}";
                 public static LocString TOOLTIP = (LocString)"This can connect with ZTransporters on other Z-levels at coordinates {X}, {Y}";
+            }
+            public static class ZCHANNEL {
+                public static LocString NAME = (LocString)"Channel: {CHANNEL}{NOTE}";
+                public static LocString TOOLTIP = (LocString)"Senders store into channel \"{CHANNEL}\" on the server, without limit; receivers take from it, whoever and wherever they are. A receiver takes the element chosen in its filter, or anything when the filter is set to Void.{NOTE}";
+                public static LocString NOT_SUPPORTED = (LocString)" (server too old for channels)";
             }
             public static class ZNOTCONNECTED {
                 public static LocString NAME = (LocString)"ZTransport: Connection Error";
@@ -61,6 +68,13 @@ namespace STRINGS {
             public static LocString PING_TOOLTIP = (LocString)"How often to ping the server. Useful when dealing with routers that like to drop connections. Leave empty or set to 0 to disable pinging.";
             public static LocString MAX_MESSAGE_SIZE = (LocString)"Max Message Size";
             public static LocString MAX_MESSAGE_SIZE_TOOLTIP = (LocString)"Object messages will not be sent to the server over this size.";
+            public static LocString CHANNEL_TITLE = (LocString)"ZTransport Channel";
+            public static LocString CHANNEL_LABEL = (LocString)"Channel name (empty: pair by coordinates)";
+            public static LocString CHANNEL_FIELD_TOOLTIP = (LocString)"Anyone who knows this name can store into or take from the channel, so a random name is safer than a simple one. Up to 32 characters.";
+            public static LocString CHANNEL_RANDOM = (LocString)"Random";
+            public static LocString CHANNEL_RANDOM_TOOLTIP = (LocString)"Use a new, hard to guess channel name. Open this dialog again to read it out to a friend.";
+            public static LocString CHANNEL_CLEAR = (LocString)"Clear";
+            public static LocString CHANNEL_CLEAR_TOOLTIP = (LocString)"Stop using a channel; pair by coordinates again.";
         }
         public static class DROP_BOX {
             public static LocString SEND = (LocString)"Send Contents";
@@ -84,6 +98,8 @@ namespace ZTransport
 
         public static string address;
         public static StatusItem coordinates;
+
+        public static StatusItem channelStatus;
 
         public static StatusItemCategory serverStatus;
 

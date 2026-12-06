@@ -41,6 +41,8 @@ namespace ZTransport {
         private Operational operational;
         [MyCmpReq]
         private ZTransporter ztransporter;
+        [MyCmpGet]
+        private ZChannel zchannel;
 #pragma warning restore 0649
 
         [SerializeField]
@@ -178,8 +180,14 @@ namespace ZTransport {
                 }
                 outstanding = false;
             }
-            // Only make and send a message if we are enabled
-            if(!outstanding && ztransporter.is_enabled_and_linked()) {
+            // Only make and send a message if we are enabled. A channel
+            // takes whatever we send, so it needs no linked receiver, only a
+            // server that knows channels.
+            string channel = zchannel == null ? "" : zchannel.Channel;
+            bool ready = channel != ""
+                ? ztransporter.is_enabled() && Z.net.channels_supported
+                : ztransporter.is_enabled_and_linked();
+            if(!outstanding && ready) {
                 // We are not currently waiting for a message
                 // so make a message (if necessary), and then wait for response
 
@@ -203,7 +211,10 @@ namespace ZTransport {
                     }
                 }
                 if (buffered != null) {
-                    // We need to (re)send the current message to the server
+                    // We need to (re)send the current message to the server,
+                    // to wherever the building points now
+                    if (channel != "") buffered["channel"] = channel;
+                    else buffered.Remove("channel");
                     Z.net.send_message(buffered);
                     outstanding = true;
                 }

@@ -90,6 +90,13 @@ namespace ZTransport
 
         bool connection_active = false;
         bool reconnecting = false;
+        // Whether the server we last shook hands with knows protocol version
+        // 3, i.e. named channels.
+        bool channels_ok = false;
+        // Read thread only: the server refused version 3, so the next attempt
+        // speaks version 2 (channels unavailable). Every new connection tries
+        // version 3 first again, in case the server was upgraded.
+        bool try_version_2 = false;
         // exception to locking rule: outgoing_messages
         // do not need a lock in order to get a message *out of* them
         uint cookie = 0;
@@ -467,7 +474,9 @@ namespace ZTransport
                     JObject hello = new JObject();
                     hello.Add("type", "hello");
                     hello.Add("proto", "oniz");
-                    hello.Add("version", 2);
+                    bool asked_version_2 = try_version_2;
+                    try_version_2 = false;
+                    hello.Add("version", asked_version_2 ? 2 : 3);
                     hello.Add("compression", "Zlib");
                     write_directly(this.stream, hello);
 
@@ -512,7 +521,14 @@ namespace ZTransport
                                 raise_connection_error(STRINGS.ZTRANSPORT.NETWORK.UPDATE_CLIENT);
                                 break;
                             case "version_too_new":
-                                raise_connection_error(STRINGS.ZTRANSPORT.NETWORK.UPDATE_SERVER);
+                                if (!asked_version_2) {
+                                    // A server from before channels: ask
+                                    // again at once, as version 2.
+                                    try_version_2 = true;
+                                    lock(this) { reconnecting = true; }
+                                }
+                                else
+                                    raise_connection_error(STRINGS.ZTRANSPORT.NETWORK.UPDATE_SERVER);
                                 break;
                             case "bad_version":
                             case "compression_type_unknown":
@@ -530,6 +546,7 @@ namespace ZTransport
 
                     lock(this) {
                         connection_active = true;
+                        channels_ok = !asked_version_2;
 
                         // make sure we don't have any stale messages hanging
                         // around -SB
@@ -636,6 +653,11 @@ namespace ZTransport
             new_message.Add("x", x);
             new_message.Add("y", y);
             return new_message;
+        }
+
+        // Whether named channels can be used with the current server.
+        public bool channels_supported {
+            get { lock (this) { return channels_ok; } }
         }
 
         public string get_connection_error() {

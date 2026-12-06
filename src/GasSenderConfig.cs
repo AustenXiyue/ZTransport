@@ -55,6 +55,7 @@ namespace ZTransport {
                                                               "GasRecver");
             go.AddOrGet<ZConfigButton>();
 
+            go.AddOrGet<ZChannel>();
             go.AddOrGet<MatPacketSender>().SetConduitType(ConduitType.Gas);
             
             Storage defaultStorage = BuildingTemplates.CreateDefaultStorage(go, false);

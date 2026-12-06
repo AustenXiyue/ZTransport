@@ -53,6 +53,7 @@ namespace ZTransport {
                                                               "LiquidRecver");
             go.AddOrGet<ZConfigButton>();
 
+            go.AddOrGet<ZChannel>();
             go.AddOrGet<MatPacketSender>().SetConduitType(ConduitType.Liquid);
             
             Storage defaultStorage = BuildingTemplates.CreateDefaultStorage(go, false);

@@ -51,6 +51,11 @@ namespace ZTransport {
 
             go.AddOrGet<OperationalGlueShimThing>();
 
+            go.AddOrGet<ZChannel>();
+            // Which element to take from a channel (Void: anything)
+            go.AddOrGet<Filterable>().filterElementState
+                = Filterable.ElementState.Gas;
+
             MatPacketRecver matpacketrecver = go.AddOrGet<MatPacketRecver>();
             matpacketrecver.conduitType = ConduitType.Gas;
         }

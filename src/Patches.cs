@@ -53,6 +53,23 @@ namespace ZTransport {
                 __instance.Add(Z.coordinates);
                 Z.coordinates.resolveTooltipCallback = Z.coordinates.resolveStringCallback;
 
+                // Named channel
+                Z.channelStatus = new StatusItem("ZChannel",
+                                                 "ZTRANSPORT",
+                                                 "",
+                                                 StatusItem.IconType.Info,
+                                                 NotificationType.Neutral,
+                                                 false,
+                                                 OverlayModes.None.ID);
+                Z.channelStatus.resolveStringCallback = (str, data) => {
+                    ZChannel channel = (ZChannel)data;
+                    return str.Replace("{CHANNEL}", channel.Channel)
+                        .Replace("{NOTE}", Z.net.channels_supported ? ""
+                                 : (string)STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.NOT_SUPPORTED);
+                };
+                Z.channelStatus.resolveTooltipCallback = Z.channelStatus.resolveStringCallback;
+                __instance.Add(Z.channelStatus);
+
                 // Connected status
                 Z.notConnected = new StatusItem("ZNotConnected",
                                                 "ZTRANSPORT",
@@ -247,6 +264,20 @@ namespace ZTransport {
                 Z.port = Z.DEFAULT_PORT;
                 Z.ping_interval = Z.DEFAULT_PING_INTERVAL;
                 Z.net.connect(Z.address, Z.port);
+            }
+        }
+
+        // The game shows its element filter side screen only on its own
+        // filters; show it on gas/liquid receivers too, to pick what to take
+        // from a channel.
+        [HarmonyPatch(typeof(FilterSideScreen), "IsValidForTarget")]
+        public class ReceiverFilterSideScreen {
+            public static void Postfix(FilterSideScreen __instance,
+                                       GameObject target, ref bool __result) {
+                if (!__instance.isLogicFilter
+                    && target.GetComponent<MatPacketRecver>() != null
+                    && target.GetComponent<Filterable>() != null)
+                    __result = true;
             }
         }
 
