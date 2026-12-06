@@ -55,6 +55,7 @@ namespace ZTransport {
             Battery battery = go.AddOrGet<Battery>();
             battery.capacity = MAX_STORED_JOULES;
             battery.joulesLostPerSecond = 0f;
+            go.AddOrGet<ZChannel>();
             go.AddComponent<JoulesSender>();
         }
 

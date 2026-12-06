@@ -130,6 +130,15 @@ namespace ZTransport {
                        STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_LIQUID, element_line);
             AddSection(text, contents["solid"],
                        STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_SOLID, element_line);
+            // Power and heat are single amounts, not lists.
+            long joules = (long?)contents["energy"] ?? 0;
+            if (joules > 0)
+                text.Append("\n\n").Append(STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_ENERGY.text)
+                    .Append(": ").Append(GameUtil.GetFormattedJoules(joules));
+            double kdtu = (double?)contents["heat"] ?? 0;
+            if (kdtu > 0)
+                text.Append("\n\n").Append(STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_HEAT.text)
+                    .Append(": ").Append(GameUtil.GetFormattedHeatEnergy((float)(kdtu * 1000)));
             AddSection(text, contents["objects"],
                        STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_OBJECTS,
                        item => new Tag((string)item["tag"]).ProperNameStripLink()

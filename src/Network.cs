@@ -263,6 +263,17 @@ namespace ZTransport
                     fake_returned.Add("object", null);
 
                     return fake_returned;
+                case "send_heat":
+                    // Pretend the server refused: the heat stays with us.
+                    fake_returned.Add("type", "sent_heat");
+                    fake_returned.Add("accepted", false);
+
+                    return fake_returned;
+                case "recv_heat":
+                    fake_returned.Add("type", "got_heat");
+                    fake_returned.Add("kdtu", 0);
+
+                    return fake_returned;
                 case "list_channel":
                     fake_returned.Add("type", "channel_contents");
                     fake_returned.Add("contents", null);

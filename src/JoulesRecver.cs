@@ -29,6 +29,8 @@ namespace ZTransport {
         #pragma warning disable 0649
         [MyCmpReq]
         private ZTransporter ztransporter;
+        [MyCmpGet]
+        private ZChannel zchannel;
         #pragma warning restore 0649
 
         public override void EnergySim200ms(float dt)
@@ -53,12 +55,15 @@ namespace ZTransport {
             }
             // Only send a message if we need to, AND the building has not been
             // disabled
-            if(!outstanding && ztransporter.is_enabled()) {
+            string channel = zchannel == null ? "" : zchannel.Channel;
+            if(!outstanding && ztransporter.is_enabled()
+               && (channel == "" || Z.net.channels_supported)) {
                 // Time to make a message to send to the server
                 int amount_to_request = (int)(this.Capacity - this.JoulesAvailable);
                 if (amount_to_request > 0) {
                     message = Network.make_message("recv_joules", x, y);
                     message["max_joules"] = amount_to_request;
+                    if (channel != "") message["channel"] = channel;
                     Z.net.send_message(message);
                     outstanding = true;
                 }

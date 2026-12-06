@@ -49,6 +49,7 @@ namespace ZTransport {
             go.AddOrGet<ZConfigButton>();
 
             go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery, false);
+            go.AddOrGet<ZChannel>();
             go.AddComponent<JoulesRecver>().powerDistributionOrder = 9;
         }
 

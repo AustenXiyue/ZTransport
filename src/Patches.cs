@@ -209,6 +209,24 @@ namespace ZTransport {
                             "Receives and buffers solids from another Z level");
                 ModUtil.AddBuildingToPlanScreen("Conveyance", ConveyorRecverConfig.ID);
 
+                Strings.Add("STRINGS.BUILDINGS.PREFABS.ZHEATSENDER.NAME",
+                            "Z Heat Sender");
+                Strings.Add("STRINGS.BUILDINGS.PREFABS.ZHEATSENDER.DESC",
+                            "Stores heat in a channel, for anyone on the channel to take out again.");
+                Strings.Add("STRINGS.BUILDINGS.PREFABS.ZHEATSENDER.EFFECT",
+                            "Cools the cells around it down to its target temperature, up to 100 kDTU/s, and stores the heat in its channel. Works only on a channel.");
+                ModUtil.AddBuildingToPlanScreen("HVAC", HeatSenderConfig.ID);
+                Strings.Add("STRINGS.BUILDINGS.PREFABS.ZHEATRECVER.NAME",
+                            "Z Heat Receiver");
+                Strings.Add("STRINGS.BUILDINGS.PREFABS.ZHEATRECVER.DESC",
+                            "Takes heat that was stored in a channel.");
+                Strings.Add("STRINGS.BUILDINGS.PREFABS.ZHEATRECVER.EFFECT",
+                            "Warms the cells around it up to its target temperature, up to 100 kDTU/s, with heat from its channel. Works only on a channel.");
+                ModUtil.AddBuildingToPlanScreen("HVAC", HeatRecverConfig.ID);
+                Strings.Add(ZHeat.SLIDER_TITLE_KEY, "Target Temperature");
+                Strings.Add(ZHeat.SLIDER_TOOLTIP_KEY,
+                            "Heat moves until the cells around reach {0}. Waiting to be passed on: {1}");
+
             }
         }
 

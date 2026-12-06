@@ -34,6 +34,8 @@ namespace ZTransport {
         #pragma warning disable 0649
         [MyCmpReq]
         private ZTransporter ztransporter;
+        [MyCmpGet]
+        private ZChannel zchannel;
         #pragma warning restore 0649
 
         protected override void OnSpawn() {
@@ -56,8 +58,13 @@ namespace ZTransport {
                 outstanding = false;
                 outstanding_joules = 0;
             }
-            // Only send messages to the server if we are actually enabled
-            if(!outstanding && ztransporter.is_enabled_and_linked()) {
+            // Only send messages to the server if we are actually enabled.
+            // A channel takes all we send, so it needs no linked receiver.
+            string channel = zchannel == null ? "" : zchannel.Channel;
+            bool ready = channel != ""
+                ? ztransporter.is_enabled() && Z.net.channels_supported
+                : ztransporter.is_enabled_and_linked();
+            if(!outstanding && ready) {
                 // We are not currently waiting for a message
                 // so make a message, and then wait for response
                 int int_joules_to_send = (int)this.battery.JoulesAvailable;
@@ -65,6 +72,7 @@ namespace ZTransport {
                     outstanding_joules = int_joules_to_send;
                     message = Network.make_message("send_joules", x, y);
                     message["joules"] = int_joules_to_send;
+                    if (channel != "") message["channel"] = channel;
                     Z.net.send_message(message);
                     outstanding = true;
                 }
