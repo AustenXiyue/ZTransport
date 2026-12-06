@@ -74,6 +74,10 @@ namespace ZTransport {
 
             go.AddOrGet<BuildingEnabledButton>();
 
+            go.AddOrGet<ZChannel>();
+            // Which element or item to take from a channel (Void: anything)
+            go.AddOrGet<Filterable>().filterElementState
+                = Filterable.ElementState.Solid;
             go.AddOrGet<ObjectRecver>();
         }
     }

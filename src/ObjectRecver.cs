@@ -35,9 +35,38 @@ namespace ZTransport {
         private Storage storage;
         [MyCmpGet]
         private ZTransporter ztransporter;
+        [MyCmpGet]
+        private ZChannel zchannel;
+        [MyCmpGet]
+        private Filterable filterable;
 #pragma warning restore 0649
 
         bool outstanding = false;
+        // On a channel: whether the outstanding request is for a chunk of an
+        // element (recv_packet) rather than an item (recv_object), and, with
+        // the filter on Void, which kind to ask for next. That kind changes
+        // after an empty answer, or after SWITCH_AFTER answers in a row, so
+        // a steady flow of one kind can't starve the other.
+        const int SWITCH_AFTER = 5;
+        bool asked_packet = false;
+        bool next_packet = true;
+        int same_kind_count = 0;
+
+        // A chunk of a solid element, or null if the element is unknown or
+        // not solid. Also used by ObjectSender to put chunks back.
+        public static GameObject SpawnChunk(int element_id, float mass,
+                                            float temperature,
+                                            byte disease_idx, int disease_count,
+                                            Vector3 position) {
+            Element element = ElementLoader.FindElementByHash((SimHashes) element_id);
+            if (element == null || !element.IsSolid) {
+                Debug.LogWarning("ZTransport: discarding a chunk of unknown element " + element_id);
+                return null;
+            }
+            return element.substance.SpawnResource(position, mass, temperature,
+                                                   disease_idx, disease_count,
+                                                   true, false, false);
+        }
 
         GameObject convert_to_gameobject(string base64) {
             byte[] compression = System.Convert.FromBase64String(base64);
@@ -84,8 +113,34 @@ namespace ZTransport {
             int x, y;
             Grid.CellToXY(Grid.PosToCell(this), out x, out y);
 
-            JObject message = Z.net.get_message_for("got_object", x, y);
-            if (outstanding && message != null) {
+            string channel = zchannel == null ? "" : zchannel.Channel;
+            JObject message = Z.net.get_message_for(
+                asked_packet ? "got_packet" : "got_object", x, y);
+            if (outstanding && message != null && asked_packet) {
+                outstanding = false;
+                JToken packet = message["packet"];
+                if (packet != null && packet.Type == JTokenType.Object) {
+                    byte germ_idx = byte.MaxValue;
+                    int germ_count = 0;
+                    JToken germs = packet["germs"];
+                    if (germs != null && germs.Type == JTokenType.Object
+                        && (int) germs["id"] >= 0
+                        && (int) germs["id"] < Db.Get().Diseases.Count) {
+                        germ_idx = (byte) (int) germs["id"];
+                        germ_count = (int) germs["count"];
+                    }
+                    GameObject chunk = SpawnChunk((int) packet["element"],
+                                                  (float) packet["mass"],
+                                                  (float) packet["temperature"],
+                                                  germ_idx, germ_count,
+                                                  transform.GetPosition());
+                    if (chunk != null) storage.Store(chunk);
+                    if (++same_kind_count >= SWITCH_AFTER) next_packet = false;
+                }
+                // nothing there: with the filter on Void, try items next
+                else next_packet = false;
+            }
+            else if (outstanding && message != null) {
                 outstanding = false;
                 // We have a response from the server, finally ya lazy basterd
                 if (message["object"] != null
@@ -104,13 +159,37 @@ namespace ZTransport {
                         storage.Store(opaque_object); // Note: We are not *adding*
                                                       // we are *storing*
                     }
+                    if (++same_kind_count >= SWITCH_AFTER) next_packet = true;
                 }
+                // nothing there: with the filter on Void, try elements next
+                else next_packet = true;
             }
             // Only send when we are enabled
-            if(!outstanding && !storage.IsFull() && ztransporter.is_enabled()) {
+            if(!outstanding && !storage.IsFull() && ztransporter.is_enabled()
+               && (channel == "" || Z.net.channels_supported)) {
                 // Send a message to the server asking for an object
-
+                bool was_packet = asked_packet;
+                asked_packet = false;
                 message = Network.make_message("recv_object", x, y);
+                if (channel != "") {
+                    // The filter picks an element (a chunk of it), an item,
+                    // or with Void, anything: elements and items in turn.
+                    Tag wanted = filterable == null ? GameTags.Void
+                        : filterable.SelectedTag;
+                    bool any = !wanted.IsValid || wanted == GameTags.Void;
+                    Element element = any ? null : ElementLoader.GetElement(wanted);
+                    asked_packet = element != null || (any && next_packet);
+                    if (asked_packet) {
+                        message = Network.make_message("recv_packet", x, y);
+                        message.Add("phase", "Solid");
+                        if (element != null)
+                            message.Add("element", (int) element.id);
+                    }
+                    else if (!any)
+                        message.Add("tag", wanted.Name);
+                    message.Add("channel", channel);
+                }
+                if (asked_packet != was_packet) same_kind_count = 0;
                 Z.net.send_message(message);
                 outstanding = true;
             }

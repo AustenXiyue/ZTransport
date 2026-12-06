@@ -65,7 +65,8 @@ namespace ZTransport {
                     ZChannel channel = (ZChannel)data;
                     return str.Replace("{CHANNEL}", channel.Channel)
                         .Replace("{NOTE}", Z.net.channels_supported ? ""
-                                 : (string)STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.NOT_SUPPORTED);
+                                 : (string)STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.NOT_SUPPORTED)
+                        .Replace("{CONTENTS}", channel.contents_text);
                 };
                 Z.channelStatus.resolveTooltipCallback = Z.channelStatus.resolveStringCallback;
                 __instance.Add(Z.channelStatus);
@@ -268,14 +269,15 @@ namespace ZTransport {
         }
 
         // The game shows its element filter side screen only on its own
-        // filters; show it on gas/liquid receivers too, to pick what to take
+        // filters; show it on our receivers too, to pick what to take
         // from a channel.
         [HarmonyPatch(typeof(FilterSideScreen), "IsValidForTarget")]
         public class ReceiverFilterSideScreen {
             public static void Postfix(FilterSideScreen __instance,
                                        GameObject target, ref bool __result) {
                 if (!__instance.isLogicFilter
-                    && target.GetComponent<MatPacketRecver>() != null
+                    && (target.GetComponent<MatPacketRecver>() != null
+                        || target.GetComponent<ObjectRecver>() != null)
                     && target.GetComponent<Filterable>() != null)
                     __result = true;
             }

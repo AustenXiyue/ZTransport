@@ -62,6 +62,7 @@ namespace ZTransport {
             defaultStorage.capacityKg = 100f;
             defaultStorage.showInUI = true;
             defaultStorage.allowItemRemoval = false;
+            go.AddOrGet<ZChannel>();
             go.AddOrGet<ObjectSender>().autoSend = true;
         }
 

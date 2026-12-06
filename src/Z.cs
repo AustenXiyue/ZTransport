@@ -28,8 +28,14 @@ namespace STRINGS {
             }
             public static class ZCHANNEL {
                 public static LocString NAME = (LocString)"Channel: {CHANNEL}{NOTE}";
-                public static LocString TOOLTIP = (LocString)"Senders store into channel \"{CHANNEL}\" on the server, without limit; receivers take from it, whoever and wherever they are. A receiver takes the element chosen in its filter, or anything when the filter is set to Void.{NOTE}";
+                public static LocString TOOLTIP = (LocString)"Senders store into channel \"{CHANNEL}\" on the server, without limit; receivers take from it, whoever and wherever they are. A receiver takes what is chosen in its filter (an element, or for conveyor and drop box receivers also an item), or anything when the filter is set to Void.{NOTE}{CONTENTS}";
                 public static LocString NOT_SUPPORTED = (LocString)" (server too old for channels)";
+                public static LocString CONTENTS_EMPTY = (LocString)"\n\nThe channel is empty.";
+                public static LocString CONTENTS_GAS = (LocString)"Gases";
+                public static LocString CONTENTS_LIQUID = (LocString)"Liquids";
+                public static LocString CONTENTS_SOLID = (LocString)"Solids";
+                public static LocString CONTENTS_OBJECTS = (LocString)"Items";
+                public static LocString CONTENTS_MORE = (LocString)"    ...and {COUNT} more";
             }
             public static class ZNOTCONNECTED {
                 public static LocString NAME = (LocString)"ZTransport: Connection Error";

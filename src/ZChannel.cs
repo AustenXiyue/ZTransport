@@ -17,23 +17,29 @@
 
 using System;
 using System.Linq;
+using System.Text;
 using KSerialization;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using PeterHan.PLib.UI;
 using PeterHan.PLib.Core;
 
 namespace ZTransport {
-    // The named channel a gas/liquid sender or receiver uses. With a channel,
+    // The named channel a sender or receiver uses. With a channel,
     // a sender stores into that channel on the server and a receiver takes
     // from it, whoever and wherever they are; with none (the default), the
     // building pairs by coordinates as it always has.
     [SerializationConfig(MemberSerialization.OptIn)]
-    public class ZChannel : KMonoBehaviour {
+    public class ZChannel : KMonoBehaviour, ISim1000ms {
         // Same limit as the server's MAX_CHANNEL.
         public const int MAX_LENGTH = 32;
         // No 0/o, 1/l/i: easy to read out to a friend.
         const string RANDOM_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
         static readonly System.Random random = new System.Random();
+        // While the building is selected, what its channel holds is asked
+        // for every POLL_EVERY seconds, for the status item's tooltip.
+        const float POLL_EVERY = 2f;
+        const float GIVE_UP_AFTER = 10f;
 
         [Serialize]
         private string channel = "";
@@ -43,6 +49,8 @@ namespace ZTransport {
         #pragma warning disable 169, 649
         [MyCmpReq]
         private KSelectable selectable;
+        [MyCmpReq]
+        private KPrefabID prefab_id;
         // Gives the building the game's "Copy Settings" button.
         [MyCmpAdd]
         private CopyBuildingSettings copyBuildingSettings;
@@ -50,6 +58,11 @@ namespace ZTransport {
 
         private Guid status_handle;
         private string editing;
+
+        // The tooltip's list of the channel's contents ("" until known).
+        public string contents_text { get; private set; } = "";
+        private float since_poll = POLL_EVERY;
+        private bool polling = false;
 
         private static readonly Action<object, object> OnRefreshUserMenuDelegate
             = (component, data) => ((ZChannel)component).OnRefreshUserMenu();
@@ -69,7 +82,76 @@ namespace ZTransport {
 
         private void SetChannel(string neu) {
             channel = Clean(neu);
+            contents_text = "";
+            polling = false;
+            since_poll = POLL_EVERY;
             UpdateStatus();
+        }
+
+        // The query uses a pseudo-tile (x = -1, y = this building's id) so
+        // it never replaces the building's own outstanding request.
+        public void Sim1000ms(float dt) {
+            int id = prefab_id.InstanceID;
+            since_poll += dt;
+            if (polling) {
+                JObject reply = Z.net.get_message_for("channel_contents", -1, id);
+                if (reply != null) {
+                    polling = false;
+                    contents_text = Describe(reply["contents"] as JObject);
+                }
+                else if (since_poll >= GIVE_UP_AFTER) polling = false;
+            }
+            if (!polling && since_poll >= POLL_EVERY && Channel != ""
+                && Z.net.channels_supported && SelectTool.Instance != null
+                && SelectTool.Instance.selected == selectable) {
+                JObject message = Network.make_message("list_channel", -1, id);
+                message.Add("channel", Channel);
+                Z.net.send_message(message);
+                polling = true;
+                since_poll = 0f;
+            }
+        }
+
+        // The server's channel_contents, as tooltip lines; "" if unknown.
+        private static string Describe(JObject contents) {
+            if (contents == null) return "";
+            var text = new StringBuilder();
+            Func<JToken, string> element_line = item => {
+                Element element = ElementLoader.FindElementByHash(
+                    (SimHashes)(int)item["element"]);
+                string name = element == null ? "#" + (int)item["element"]
+                    : element.tag.ProperNameStripLink();
+                return name + ": " + GameUtil.GetFormattedMass((float)item["mass"])
+                    + ", " + GameUtil.GetFormattedTemperature((float)item["temperature"]);
+            };
+            AddSection(text, contents["gas"],
+                       STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_GAS, element_line);
+            AddSection(text, contents["liquid"],
+                       STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_LIQUID, element_line);
+            AddSection(text, contents["solid"],
+                       STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_SOLID, element_line);
+            AddSection(text, contents["objects"],
+                       STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_OBJECTS,
+                       item => new Tag((string)item["tag"]).ProperNameStripLink()
+                           + " x" + (int)item["count"]);
+            return text.Length == 0
+                ? (string)STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_EMPTY
+                : text.ToString();
+        }
+
+        // One group ({"total", "items"}) of the contents, if not empty.
+        private static void AddSection(StringBuilder text, JToken group,
+                                       string header, Func<JToken, string> line) {
+            JArray items = group?["items"] as JArray;
+            if (items == null || items.Count == 0) return;
+            text.Append("\n\n").Append(header).Append(':');
+            foreach (JToken item in items)
+                text.Append("\n    ").Append(line(item));
+            int more = (int)group["total"] - items.Count;
+            if (more > 0)
+                text.Append('\n').Append(
+                    STRINGS.ZTRANSPORT.STATUSITEMS.ZCHANNEL.CONTENTS_MORE.text
+                    .Replace("{COUNT}", more.ToString()));
         }
 
         // What the server accepts: no control characters, no surrounding

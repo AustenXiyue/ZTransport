@@ -263,6 +263,11 @@ namespace ZTransport
                     fake_returned.Add("object", null);
 
                     return fake_returned;
+                case "list_channel":
+                    fake_returned.Add("type", "channel_contents");
+                    fake_returned.Add("contents", null);
+
+                    return fake_returned;
                 default:
                     throw new Exception(STRINGS.ZTRANSPORT.NETWORK.GENERATE_MISSING_PASSED_UNKNOWN);
             }

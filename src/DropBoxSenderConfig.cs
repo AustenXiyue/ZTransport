@@ -81,6 +81,7 @@ namespace ZTransport {
             go.AddOrGet<TreeFilterable>();
             go.AddOrGet<StorageLocker>();
 
+            go.AddOrGet<ZChannel>();
             go.AddOrGet<ObjectSender>();
         }
     }
