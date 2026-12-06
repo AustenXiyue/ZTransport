@@ -83,21 +83,27 @@ namespace ZTransport {
             JObject disease_chunk = new JObject();
 
             chunk.Add("element", (int) pri_element.Element.id);
-            float mass_to_add = Math.Min(pri_element.Mass,
+            float total_mass = pri_element.Mass;
+            float mass_to_add = Math.Min(total_mass,
                       (this.isGas ? GASCHUNKMAX : LIQUIDCHUNKMAX));
-            pri_element.Mass -= mass_to_add;
-            chunk.Add("mass", mass_to_add); // yo mama            
+            chunk.Add("mass", mass_to_add); // yo mama
             chunk.Add("temperature", pri_element.Temperature);
 
             if ((int)pri_element.DiseaseIdx != 255) { // 255 = no disease
-                //Klei.AI.Disease disease = Db.Get().Diseases[(int) pri_element.DiseaseIdx];
-
-                // TODO: Need to handle germs better
-                disease_chunk.Add("id", (int) pri_element.DiseaseIdx);
-                disease_chunk.Add("count", pri_element.DiseaseCount);
-
-                chunk.Add("germs", disease_chunk);
+                // Send only the germs that go with the mass we take, and take
+                // them out of what stays behind.
+                int germs_to_send = (int) (pri_element.DiseaseCount
+                                           * (mass_to_add / total_mass));
+                if (germs_to_send > 0) {
+                    disease_chunk.Add("id", (int) pri_element.DiseaseIdx);
+                    disease_chunk.Add("count", germs_to_send);
+                    chunk.Add("germs", disease_chunk);
+                    pri_element.ModifyDiseaseCount(-germs_to_send,
+                                                   "MatPacketSender");
+                }
             }
+            // Last: at zero mass the element's object goes away.
+            pri_element.Mass -= mass_to_add;
             return chunk;
         }
 
@@ -121,6 +127,22 @@ namespace ZTransport {
 
         JObject buffered = null;
         bool outstanding = false;
+        // `buffered` has already left the pipe, so it is saved with the game
+        // (as text; KSerialization can't store a JObject).
+        [Serialize]
+        private string buffered_json = null;
+
+        [System.Runtime.Serialization.OnSerializing]
+        private void OnSerializing() {
+            buffered_json = buffered == null ? null
+                : buffered.ToString(Formatting.None);
+        }
+
+        [System.Runtime.Serialization.OnDeserialized]
+        private void OnDeserialized() {
+            buffered = string.IsNullOrEmpty(buffered_json) ? null
+                : JObject.Parse(buffered_json);
+        }
 
         private void ConduitUpdate(float dt)
         {

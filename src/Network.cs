@@ -248,7 +248,7 @@ namespace ZTransport
                     return fake_returned;
                 case "send_object":
                     fake_returned.Add("type", "sent_object");
-                    fake_returned.Add("accepted", "false");
+                    fake_returned.Add("accepted", false);
 
                     return fake_returned;
                 case "recv_object":
@@ -603,6 +603,9 @@ namespace ZTransport
                             = generate_missing_response(message);
                     }
                     last_request_for_tile.Clear();
+                    // The server replays every current registration when we
+                    // reconnect; anything we remember is stale.
+                    registered_remote_devices.Clear();
                 }
 
                 // Make sure threads are stopped before resetting connection

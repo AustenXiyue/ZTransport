@@ -57,6 +57,13 @@ namespace ZTransport {
 
             Transform transform = this.transform;
 
+            GameObject prefab = SaveLoader.Instance.saveManager.GetPrefab(tag);
+            if (prefab == null) {
+                // The sender has an item we don't (another DLC or mod).
+                Debug.LogWarning("ZTransport: discarding an object of unknown type " + tag.Name);
+                return null;
+            }
+
             // Even more magic voodoo
             // The first argument gets us a blank prefab for an object defined
             //   in the base64 string, put there by the sender
@@ -65,11 +72,12 @@ namespace ZTransport {
             // Lastly is the Reader which is above
             // And finally, because its a SaveLoadRoot, that just loaded an
             //   object, we need to get that object
-            return SaveLoadRoot.Load(SaveLoader.Instance.saveManager.GetPrefab(tag),
-                                     transform.GetPosition(),
-                                     transform.rotation,
-                                     transform.localScale,
-                                     reader).gameObject;
+            SaveLoadRoot root = SaveLoadRoot.Load(prefab,
+                                                  transform.GetPosition(),
+                                                  transform.rotation,
+                                                  transform.localScale,
+                                                  reader);
+            return root == null ? null : root.gameObject;
         }
 
         public void Sim1000ms(float dt) {
@@ -83,9 +91,19 @@ namespace ZTransport {
                 if (message["object"] != null
                     && message["object"].Type == JTokenType.String) {
 
-                    GameObject opaque_object = convert_to_gameobject((string)message["object"]);
-                    storage.Store(opaque_object); // Note: We are not *adding*
-                                                  // we are *storing*
+                    GameObject opaque_object = null;
+                    try {
+                        opaque_object = convert_to_gameobject((string)message["object"]);
+                    }
+                    catch (Exception e) {
+                        // Corrupt or incompatible data: log it rather than
+                        // throwing from the game's sim tick every time.
+                        Debug.LogWarning("ZTransport: could not rebuild a received object: " + e);
+                    }
+                    if (opaque_object != null) {
+                        storage.Store(opaque_object); // Note: We are not *adding*
+                                                      // we are *storing*
+                    }
                 }
             }
             // Only send when we are enabled

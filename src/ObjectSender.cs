@@ -53,7 +53,7 @@ namespace ZTransport {
 
         bool outstanding = false;
 
-        [SerializeField]
+        [Serialize]
         List<String> objects = new List<String>();
 
         public int get_objects_count() {

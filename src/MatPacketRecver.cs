@@ -87,9 +87,20 @@ namespace ZTransport {
             this.Trigger(-2094018600, (object) this.IsConnected);
         }
 
-        SubstanceChunk dave;
-        PrimaryElement steve;
-        
+        // The packet we got from the server but have not yet managed to push
+        // into the pipe. It is saved with the game, so a full pipe or a save
+        // and reload never destroys it.
+        [Serialize]
+        private int pending_element;
+        [Serialize]
+        private float pending_mass = 0f;
+        [Serialize]
+        private float pending_temperature;
+        [Serialize]
+        private byte pending_disease_idx = byte.MaxValue;
+        [Serialize]
+        private int pending_disease_count;
+
         protected override void OnSpawn()
         {
             base.OnSpawn();
@@ -116,17 +127,21 @@ namespace ZTransport {
 
         private void Dispense(float dt)
         {
-            PrimaryElement suitableElement = this.FindSuitableElement();
-            if (!((UnityEngine.Object) suitableElement != (UnityEngine.Object) null))
+            this.ReceivePacket();
+            if (pending_mass <= 0f)
                 return;
-            suitableElement.KeepZeroMassObject = true;
-            float num1 = this.GetConduitManager().AddElement(this.utilityCell, suitableElement.ElementID, suitableElement.Mass, suitableElement.Temperature, suitableElement.DiseaseIdx, suitableElement.DiseaseCount);
-            if ((double) num1 > 0.0)
+            float added = this.GetConduitManager().AddElement(this.utilityCell, (SimHashes) pending_element, pending_mass, pending_temperature, pending_disease_idx, pending_disease_count);
+            if (added > 0f)
             {
-                int num2 = (int) ((double) num1 / (double) suitableElement.Mass * (double) suitableElement.DiseaseCount);
-                suitableElement.ModifyDiseaseCount(-num2, "MatPacketRecver.ConduitUpdate");
-                suitableElement.Mass -= num1;
-                this.Trigger(-1697596308, (object) suitableElement.gameObject);
+                // AddElement moved germs in proportion to the mass it took
+                // (same formula); take the same number out of what we hold.
+                pending_disease_count -= (int) (added / pending_mass * pending_disease_count);
+                pending_mass -= added;
+                if (pending_mass <= 0f) {
+                    pending_mass = 0f;
+                    pending_disease_idx = byte.MaxValue;
+                    pending_disease_count = 0;
+                }
             }
             else
                 this.blocked = true;
@@ -134,8 +149,10 @@ namespace ZTransport {
 
         bool outstanding = false;
 
-        private PrimaryElement FindSuitableElement() {
-            PrimaryElement ret = null;
+        // Takes the server's answer, if one came, into the pending packet, and
+        // asks for the next packet only once the pending one is all in the
+        // pipe.
+        private void ReceivePacket() {
             // Maybe make it buffer an extra message, that might help?
 
             // better version: grab stuff from our ass, I mean network - BR
@@ -149,39 +166,35 @@ namespace ZTransport {
                 // We have a response from the server, finally ya lazy basterd
                 if (message["packet"] != null
                     && message["packet"].Type == JTokenType.Object) {
-                    
                     JObject mat_packet = (JObject) message["packet"];
-                    JObject germ_packet = null;
-                    if (mat_packet["germs"] != null
-                        && mat_packet["germs"].Type == JTokenType.Object) {
-                        germ_packet = (JObject) mat_packet["germs"];
+                    SimHashes element = (SimHashes) (int) mat_packet["element"];
+                    if (ElementLoader.FindElementByHash(element) == null) {
+                        // The sender has an element we don't (another DLC or
+                        // mod). Losing the packet beats crashing the game.
+                        Debug.LogWarning("ZTransport: discarding a packet of unknown element " + (int) element);
                     }
-                    if (dave == null) {
-                        dave = GasSourceManager.Instance.CreateChunk(
-                            (SimHashes) (-1528777920), 0f, 456f,
-                            255, 0, this.transform.GetPosition());
-                        steve = dave.GetComponent<PrimaryElement>();
-                        steve.KeepZeroMassObject = true;
+                    else {
+                        pending_element = (int) element;
+                        pending_mass = (float) mat_packet["mass"];
+                        pending_temperature = (float) mat_packet["temperature"];
+                        pending_disease_idx = byte.MaxValue;
+                        pending_disease_count = 0;
+                        JToken germ_packet = mat_packet["germs"];
+                        if (germ_packet != null
+                            && germ_packet.Type == JTokenType.Object) {
+                            int germ_id = (int) germ_packet["id"];
+                            // Unknown germs (another DLC or mod) are dropped.
+                            if (germ_id >= 0 && germ_id < Db.Get().Diseases.Count) {
+                                pending_disease_idx = (byte) germ_id;
+                                pending_disease_count = (int) germ_packet["count"];
+                            }
+                        }
                     }
-                    steve.SetElement((SimHashes)((int) mat_packet["element"]));
-                    steve.SetMassTemperature((float) mat_packet["mass"],
-                                            (float) mat_packet["temperature"]);
-                    string reason = conduitType == ConduitType.Liquid
-                        ? "Storage.AddLiquid" : "Storage.AddGasChunk";
-                    steve.ModifyDiseaseCount(-steve.DiseaseCount, reason);
-                    if (germ_packet != null) {
-                        steve.AddDisease((byte) germ_packet["id"],
-                                         (int) germ_packet["count"],
-                                         reason);
-                    }
-                    
-                    message = null;
-
-                    ret = steve;
                 }
             }
-            // Only ask for goodies when we are enabled
-            if (!outstanding && ztransporter.is_enabled()) {
+            // Only ask for goodies when we are enabled and have room for them
+            if (!outstanding && pending_mass <= 0f
+                && ztransporter.is_enabled()) {
                 // Send a message to the server asking for goodies
 
                 message = Network.make_message("recv_packet", x, y);
@@ -190,7 +203,6 @@ namespace ZTransport {
                 Z.net.send_message(message);
                 outstanding = true;
             }
-            return ret;
         }
 
         public bool IsConnected
