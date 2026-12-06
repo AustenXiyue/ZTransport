@@ -1,3 +1,3 @@
 title: "ZTransport (Updated)"
-description: "Send gas, liquid, power and items between colonies through an onizd server. Updated for the current game; based on ZTransport by BloodyRum and onizd by Solra Bizna."
+description: "Send gas, liquid, power and items between colonies through an onizd server, by coordinates or through named channels: shared, unlimited stores of gases, liquids, solids, items, power and heat. Updated for the current game; based on ZTransport by BloodyRum and onizd by Solra Bizna."
 staticID: "oniztransport.austen"
