@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picked up by ILRepack.Lib.MSBuild.Task in place of its default target:
+     merges PLib into ZTransport.dll, resolving the game's own assemblies from
+     its Managed folder (they are referenced, not copied). -->
+<Project>
+  <Target Name="ILRepacker" AfterTargets="Build">
+    <ItemGroup>
+      <InputAssemblies Include="$(TargetPath)" />
+      <InputAssemblies Include="$(OutDir)PLib.dll" />
+    </ItemGroup>
+    <ILRepack
+        Parallel="true"
+        DebugInfo="true"
+        InputAssemblies="@(InputAssemblies)"
+        LibraryPath="$(GameManaged)"
+        TargetKind="SameAsPrimaryAssembly"
+        OutputFile="$(TargetPath)" />
+  </Target>
+</Project>

@@ -17,108 +17,46 @@
    ZTransport. If not, see <https://www.gnu.org/licenses/>.
 
 -->
- <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{66483970-A326-4CC2-B82E-94C0C55AAD8C}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <TargetFramework>net48</TargetFramework>
     <RootNamespace>ZTransport</RootNamespace>
     <AssemblyName>ZTransport</AssemblyName>
-    <TargetFrameworkVersion>v4.7.1</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
-    <TargetFrameworkProfile />
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
+    <!-- src/AssemblyInfo.cs carries the assembly attributes. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- Override on the command line (-p:GameDir=...) if the game is
+         installed elsewhere. -->
+    <GameDir Condition=" '$(GameDir)' == '' ">C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded</GameDir>
+    <GameManaged>$(GameDir)\OxygenNotIncluded_Data\Managed</GameManaged>
+    <!-- Where the built mod is installed for local testing. -->
+    <ModDir Condition=" '$(ModDir)' == '' ">$(UserProfile)\Documents\Klei\OxygenNotIncluded\mods\Dev\ZTransport</ModDir>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="0Harmony">
-      <HintPath>lib\0Harmony.dll</HintPath>
-    </Reference>
-    <Reference Include="PeterHan.PLib">
-      <HintPath>lib\PLib.dll</HintPath>
-    </Reference>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>lib\Assembly-CSharp.dll</HintPath>
-    </Reference>
-    <Reference Include="Assembly-CSharp-firstpass">
-      <HintPath>lib\Assembly-CSharp-firstpass.dll</HintPath>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="UnityEngine">
-      <HintPath>lib\UnityEngine.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>lib\UnityEngine.UI.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>lib\UnityEngine.CoreModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.TextRenderingModule">
-      <HintPath>lib\UnityEngine.TextRenderingModule.dll</HintPath>
-    </Reference>
-    <Reference Include="Unity.TextMeshPro">
-      <HintPath>lib\Unity.TextMeshPro.dll</HintPath>
-    </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>lib\Newtonsoft.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="Ionic.Zip.dll">
-      <HintPath>lib\Ionic.Zip.dll</HintPath>
-    </Reference>
+    <!-- PLib is merged into ZTransport.dll by ILRepack after the build. -->
+    <PackageReference Include="PLib" Version="4.26.0" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.43" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="src\AssemblyInfo.cs" />
-    <Compile Include="src\GasRecverConfig.cs" />
-    <Compile Include="src\GasSenderConfig.cs" />
-    <Compile Include="src\JoulesRecver.cs" />
-    <Compile Include="src\JoulesRecver1kWConfig.cs" />
-    <Compile Include="src\JoulesRecver20kWConfig.cs" />
-    <Compile Include="src\JoulesRecver2kWConfig.cs" />
-    <Compile Include="src\JoulesRecver50kWConfig.cs" />
-    <Compile Include="src\JoulesSender.cs" />
-    <Compile Include="src\JoulesSenderConfig.cs" />
-    <Compile Include="src\LiquidRecverConfig.cs" />
-    <Compile Include="src\LiquidSenderConfig.cs" />
-    <Compile Include="src\DropBoxSenderConfig.cs" />
-    <Compile Include="src\DropBoxRecverConfig.cs" />
-    <Compile Include="src\ObjectSender.cs" />
-    <Compile Include="src\ObjectRecver.cs" />
-    <Compile Include="src\MatPacketRecver.cs" />
-    <Compile Include="src\MatPacketSender.cs" />
-    <Compile Include="src\Network.cs" />
-    <Compile Include="src\Patches.cs" />
-    <Compile Include="src\ZTransporter.cs" />
-    <Compile Include="src\ZConfigButton.cs" />
-    <Compile Include="src\DropBoxSendButton.cs" />
-    <Compile Include="src\ZConnectionStatusDisplayer.cs" />
-    <Compile Include="src\DropBoxSenderStatusDisplayer.cs" />
-    <Compile Include="src\ConveyorSenderConfig.cs" />
-    <Compile Include="src\ConveyorRecverConfig.cs" />
-    <Compile Include="src\ZServerInfoSaver.cs" />
-    <Compile Include="src\Z.cs" />
-    <Compile Include="src\PeekableStream.cs" />
-    <Compile Include="src\OperationalGlueShimThing.cs" />
-    <Compile Include="src\ProtoReader.cs" />
+    <!-- The game's own assemblies: referenced, never copied or merged. -->
+    <Reference Include="0Harmony" HintPath="$(GameManaged)\0Harmony.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManaged)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(GameManaged)\Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GameManaged)\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(GameManaged)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(GameManaged)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(GameManaged)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(GameManaged)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="Ionic.Zip" HintPath="$(GameManaged)\Ionic.Zip.dll" Private="false" />
   </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- Install the mod (merged dll, mod_info.yaml, animations) into the
+       game's Dev mods folder. -->
+  <Target Name="InstallMod" AfterTargets="ILRepacker">
+    <ItemGroup>
+      <ModAnim Include="anim\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="$(TargetPath);mod_info.yaml" DestinationFolder="$(ModDir)" />
+    <Copy SourceFiles="@(ModAnim)" DestinationFolder="$(ModDir)\anim\%(RecursiveDir)" />
+  </Target>
 </Project>
